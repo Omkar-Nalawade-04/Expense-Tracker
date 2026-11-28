@@ -1,0 +1,108 @@
+/* ==========================================================================
+   SPENDR RESPONSIVE STYLESHEET
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .sidebar {
+    transform: translateX(-100%);
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.5);
+  }
+
+  .sidebar.show {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop.show {
+    display: block;
+  }
+
+  .main-content-wrapper {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .btn-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .topbar {
+    padding: 0 1.25rem;
+  }
+
+  .content-container {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .stat-card {
+    padding: 1.15rem;
+  }
+
+  .stat-value {
+    font-size: 1.45rem;
+  }
+
+  .stat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+
+  .page-title {
+    font-size: 1.1rem;
+  }
+
+  .topbar-right .user-name {
+    display: none;
+  }
+
+  .auth-card {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .table-custom td, .table-custom th {
+    padding: 0.75rem 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  .app-footer {
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .content-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .topbar {
+    padding: 0 0.85rem;
+  }
+
+  .card-header-custom {
+    padding: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .card-header-custom .btn {
+    width: 100%;
+  }
+
+  .card-body-custom {
+    padding: 1rem;
+  }
+
+  .btn {
+    padding: 0.5rem 0.85rem;
+    font-size: 0.85rem;
+  }
+}
+

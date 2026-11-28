@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome Setup - Spendr{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card" style="max-width: 520px;">
+    <!-- Welcome Header -->
+    <div class="text-center mb-4">
+      <div class="d-inline-flex align-items-center justify-content-center brand-icon-box mb-2"
+        style="width: 52px; height: 52px; font-size: 1.6rem;">
+        ₹
+      </div>
+      <h2 class="fw-bold mb-1" style="color: var(--text-primary);">Welcome to Spendr!</h2>
+      <p class="text-muted small">Let's configure your baseline finances in just a few seconds.</p>
+    </div>
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    {% for category, message in messages %}
+    <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show small mb-3"
+      role="alert">
+      {{ message }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.welcome') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <!-- Full Name -->
+      <div class="mb-3">
+        <label for="name" class="form-label-custom">Confirm Your Name</label>
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-end-0"
+            style="border-color: var(--border-color); color: var(--text-muted);">
+            <i class="bi bi-person"></i>
+          </span>
+          <input type="text" class="form-control-custom border-start-0" id="name" name="name"
+            value="{{ current_user.name }}" required>
+        </div>
+      </div>
+
+      <!-- Monthly Income or Pocket Money -->
+      <div class="mb-3">
+        <label for="monthly_income" class="form-label-custom">Monthly Income or Allowance (₹)</label>
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-end-0 fw-bold"
+            style="border-color: var(--border-color); color: var(--text-primary);">
+            ₹
+          </span>
+          <input type="number" step="0.01" min="0" class="form-control-custom border-start-0" id="monthly_income"
+            name="monthly_income" placeholder="e.g. 10000" required>
+        </div>
+        <small class="text-muted">Total pocket money from parents, stipend, or freelancing per month.</small>
+      </div>
+
+      <!-- Monthly Budget Preference -->
+      <div class="mb-3">
+        <label for="monthly_budget" class="form-label-custom">Monthly Spending Budget Target (₹)</label>
+        <div class="input-group">
+          <span class="input-group-text bg-transparent border-end-0 fw-bold"
+            style="border-color: var(--border-color); color: var(--text-primary);">
+            ₹
+          </span>
+          <input type="number" step="0.01" min="0" class="form-control-custom border-start-0" id="monthly_budget"
+            name="monthly_budget" placeholder="e.g. 8000" required>
+        </div>
+        <small class="text-muted">Target maximum expenses you wish to cap for the month.</small>
+      </div>
+
+      <!-- Pocket Money Cycle -->
+      <div class="mb-4">
+        <label class="form-label-custom">Allowance Tracking Frequency</label>
+        <div class="d-flex gap-3">
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="period_type" id="cycleMonthly" value="Monthly" checked>
+            <label class="form-check-label text-muted" for="cycleMonthly">Monthly Allowance</label>
+          </div>
+          <div class="form-check">
+            <input class="form-check-input" type="radio" name="period_type" id="cycleWeekly" value="Weekly">
+            <label class="form-check-label text-muted" for="cycleWeekly">Weekly Pocket Money</label>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary-custom w-100 py-2">
+        <i class="bi bi-rocket-takeoff-fill me-1"></i>Finish Setup & Launch Dashboard
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

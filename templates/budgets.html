@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Budgets - Spendr{% endblock %}
+{% block header_title %}Budget Planner{% endblock %}
+{% block header_subtitle %}Set limits, track category spending, and prevent overspending{% endblock %}
+
+{% block content %}
+<!-- Month & Year Selector -->
+<div class="custom-card mb-4">
+  <div class="card-body-custom p-3">
+    <form method="GET" action="{{ url_for('budgets.index') }}"
+      class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-calendar3 text-primary fs-5"></i>
+        <span class="fw-bold fs-5" style="color: var(--text-primary);">{{ overview.month_name }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <select name="month" class="form-select-custom" style="width: 140px;" onchange="this.form.submit()">
+          {% for m in range(1, 13) %}
+          <option value="{{ m }}" {% if current_month==m %}selected{% endif %}>
+            {{ ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+            'November', 'December'][m - 1] }}
+          </option>
+          {% endfor %}
+        </select>
+
+        <select name="year" class="form-select-custom" style="width: 100px;" onchange="this.form.submit()">
+          {% for y in years %}
+          <option value="{{ y }}" {% if current_year==y %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+
+        <button type="button" class="btn btn-outline-custom" data-bs-toggle="modal"
+          data-bs-target="#setOverallBudgetModal">
+          <i class="bi bi-sliders"></i> Set Overall Budget
+        </button>
+
+        <button type="button" class="btn btn-primary-custom" data-bs-toggle="modal"
+          data-bs-target="#addCategoryBudgetModal">
+          <i class="bi bi-plus-lg"></i> Add Category Budget
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Overall Monthly Budget Summary Card -->
+<div class="custom-card mb-4">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-speedometer2 text-primary"></i>
+      Overall Monthly Budget Performance
+    </h2>
+    <span class="badge-custom {{ overview.overall_badge }}">
+      {{ overview.overall_status }} ({{ overview.raw_pct }}% Utilized)
+    </span>
+  </div>
+  <div class="card-body-custom">
+    <div class="row align-items-center g-4">
+      <div class="col-12 col-md-4 text-center text-md-start">
+        <span class="text-muted small text-uppercase fw-semibold">Target Budget</span>
+        <div class="fs-3 fw-bold mt-1" style="color: var(--text-primary);">{{ overview.formatted_overall }}</div>
+        <small class="text-muted">Total ceiling limit</small>
+      </div>
+      <div class="col-12 col-md-4 text-center text-md-start">
+        <span class="text-muted small text-uppercase fw-semibold">Actual Spending</span>
+        <div class="fs-3 fw-bold mt-1 text-danger">-{{ overview.formatted_total_spent }}</div>
+        <small class="text-muted">Accumulated from transactions</small>
+      </div>
+      <div class="col-12 col-md-4 text-center text-md-start">
+        <span class="text-muted small text-uppercase fw-semibold">Remaining Room</span>
+        <div class="fs-3 fw-bold mt-1 text-success">{{ overview.formatted_remaining }}</div>
+        <small class="text-muted">Safe buffer left</small>
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="mt-4">
+      <div class="d-flex justify-content-between text-muted small mb-1">
+        <span>Budget Utilization</span>
+        <span class="fw-bold">{{ overview.raw_pct }}%</span>
+      </div>
+      <div class="progress-custom" style="height: 10px;">
+        <div class="progress-bar-custom"
+          style="width: {{ overview.overall_pct }}%; background-color: {% if overview.overall_pct < 80 %}var(--safe-green){% elif overview.overall_pct < 100 %}var(--warning-amber){% else %}var(--expense-red){% endif %};">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Category-Wise Budget Cards -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0" style="color: var(--text-primary); font-size: 1.15rem;">
+    Category Allocations ({{ overview.budget_items|length }})
+  </h4>
+  <span class="text-muted small">Status rule: &lt;80% Safe &bull; 80-99% Warning &bull; &ge;100% Exceeded</span>
+</div>
+
+<div class="row g-3">
+  {% if overview.budget_items %}
+  {% for item in overview.budget_items %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-body-custom">
+        <!-- Header with Category Icon and Status -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <div class="tx-icon-box" style="background-color: rgba(59, 130, 246, 0.12); color: {{ item.color }};">
+              <i class="bi {{ item.icon }}"></i>
+            </div>
+            <div>
+              <h5 class="fw-bold mb-0" style="color: var(--text-primary); font-size: 1rem;">{{ item.category }}</h5>
+              <small class="text-muted">Monthly Cap</small>
+            </div>
+          </div>
+          <span class="badge-custom {{ item.badge_class }}">
+            {{ item.status }}
+          </span>
+        </div>
+
+        <!-- Numbers -->
+        <div class="d-flex justify-content-between mb-2">
+          <div>
+            <span class="text-muted small">Budgeted</span>
+            <div class="fw-bold" style="color: var(--text-primary);">{{ item.formatted_budget }}</div>
+          </div>
+          <div class="text-end">
+            <span class="text-muted small">Spent</span>
+            <div class="fw-bold text-danger">{{ item.formatted_spent }}</div>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="progress-custom my-2">
+          <div class="progress-bar-custom"
+            style="width: {{ item.percentage }}%; background-color: {{ item.bar_color }};"></div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top"
+          style="border-color: var(--border-color)!important;">
+          <span class="text-muted small">
+            Remaining: <strong class="text-success">{{ item.formatted_remaining }}</strong>
+          </span>
+          <div class="d-flex gap-1">
+            <!-- Edit Button -->
+            <button type="button" class="btn btn-outline-custom p-1 px-2 btn-sm" data-bs-toggle="modal"
+              data-bs-target="#editBudgetModal" data-id="{{ item.id }}" data-category="{{ item.category }}"
+              data-amount="{{ item.budget_amount }}" title="Edit Budget">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <!-- Delete Button -->
+            <button type="button" class="btn btn-outline-danger p-1 px-2 btn-sm" data-bs-toggle="modal"
+              data-bs-target="#deleteConfirmModal" data-action="{{ url_for('budgets.delete', id=item.id) }}"
+              data-name="{{ item.category }} budget" title="Delete Budget">
+              <i class="bi bi-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="col-12">
+    <div class="custom-card text-center py-5">
+      <i class="bi bi-pie-chart text-muted" style="font-size: 3rem;"></i>
+      <h5 class="fw-bold mt-3 mb-1" style="color: var(--text-primary);">No category budgets set for this month</h5>
+      <p class="text-muted small">Set budgets for Food, Transport, Shopping and more to monitor your limits.</p>
+      <button type="button" class="btn btn-primary-custom btn-sm mt-2" data-bs-toggle="modal"
+        data-bs-target="#addCategoryBudgetModal">
+        <i class="bi bi-plus-lg"></i> Create First Category Budget
+      </button>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Modal: Set Overall Budget -->
+<div class="modal fade" id="setOverallBudgetModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form method="POST" action="{{ url_for('budgets.set_overall') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="month" value="{{ current_month }}">
+        <input type="hidden" name="year" value="{{ current_year }}">
+
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-sliders text-primary me-2"></i>Set Overall Monthly Budget
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="overallAmount" class="form-label-custom">Overall Budget Limit (₹)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-secondary-subtle border-0 fw-bold"
+                style="color: var(--text-primary);">₹</span>
+              <input type="number" step="0.01" min="1" class="form-control-custom" id="overallAmount" name="amount"
+                value="{{ overview.overall_amount if overview.overall_amount > 0 else '' }}" placeholder="e.g. 12000"
+                required>
+            </div>
+            <small class="text-muted">Applies for {{ overview.month_name }}.</small>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Add Category Budget -->
+<div class="modal fade" id="addCategoryBudgetModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form method="POST" action="{{ url_for('budgets.add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="month" value="{{ current_month }}">
+        <input type="hidden" name="year" value="{{ current_year }}">
+
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-plus-circle text-primary me-2"></i>Add Category Budget
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="budgetCategory" class="form-label-custom">Select Category</label>
+            <select class="form-select-custom" id="budgetCategory" name="category" required>
+              {% for cat in all_categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="categoryAmount" class="form-label-custom">Budget Amount (₹)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-secondary-subtle border-0 fw-bold"
+                style="color: var(--text-primary);">₹</span>
+              <input type="number" step="0.01" min="1" class="form-control-custom" id="categoryAmount" name="amount"
+                placeholder="e.g. 3500" required>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Create Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Category Budget -->
+<div class="modal fade" id="editBudgetModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form id="editBudgetForm" method="POST" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Edit <span id="editBudgetCategorySpan"></span> Budget
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="editBudgetAmount" class="form-label-custom">New Budget Limit (₹)</label>
+            <input type="number" step="0.01" min="1" class="form-control-custom" id="editBudgetAmount" name="amount"
+              required>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Update Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Handle Edit Budget modal data
+  const editBudgetModal = document.getElementById('editBudgetModal');
+  if (editBudgetModal) {
+    editBudgetModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const id = button.getAttribute('data-id');
+      const cat = button.getAttribute('data-category');
+      const amt = button.getAttribute('data-amount');
+
+      const form = editBudgetModal.querySelector('#editBudgetForm');
+      form.action = `/budgets/edit/${id}`;
+      editBudgetModal.querySelector('#editBudgetCategorySpan').textContent = cat;
+      editBudgetModal.querySelector('#editBudgetAmount').value = amt;
+    });
+  }
+</script>
+{% endblock %}

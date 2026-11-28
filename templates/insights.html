@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Financial Insights - Spendr{% endblock %}
+{% block header_title %}Analytics & Intelligent Insights{% endblock %}
+{% block header_subtitle %}Automated financial diagnostics and rule-based spending analysis{% endblock %}
+
+{% block content %}
+<!-- Key Financial Diagnostic Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Savings Rate</span>
+        <div class="stat-icon budget"><i class="bi bi-percent"></i></div>
+      </div>
+      <div class="stat-value text-primary">
+        {{ data.savings_rate }}%
+      </div>
+      <div class="stat-subtext">
+        <span>Net retained: <strong>{{ data.formatted_savings_amount }}</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Daily Average Burn</span>
+        <div class="stat-icon expense"><i class="bi bi-clock"></i></div>
+      </div>
+      <div class="stat-value text-danger">
+        {{ data.formatted_avg_daily }}
+      </div>
+      <div class="stat-subtext">
+        Average expenditure per day this month
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Peak Spending Month</span>
+        <div class="stat-icon balance"><i class="bi bi-calendar-event"></i></div>
+      </div>
+      <div class="stat-value" style="font-size: 1.45rem; color: var(--text-primary);">
+        {{ data.highest_month }}
+      </div>
+      <div class="stat-subtext">
+        Historical peak: <strong>{{ data.highest_month_amt }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Primary Outflow</span>
+        <div class="stat-icon income"><i class="bi bi-pie-chart-fill"></i></div>
+      </div>
+      <div class="stat-value text-warning" style="font-size: 1.45rem;">
+        {{ data.top_category }}
+      </div>
+      <div class="stat-subtext">
+        This month: <strong>{{ data.top_category_amount }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Rule-Based Financial Insights Cards -->
+<div class="custom-card mb-4">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-lightbulb-fill text-warning"></i>
+      Dynamic Financial Diagnostics & Rules
+    </h2>
+    <span class="badge bg-primary-subtle text-primary border">Automated Intelligence</span>
+  </div>
+  <div class="card-body-custom">
+    <div class="row g-3">
+      {% for item in data.insights %}
+      <div class="col-12 col-md-6">
+        <div class="insight-card {{ item.alert_class }} h-100 mb-0">
+          <div class="insight-icon">
+            <i class="bi {{ item.icon }}"></i>
+          </div>
+          <div>
+            <h5 class="fw-bold mb-1" style="font-size: 0.98rem; color: var(--text-primary);">{{ item.title }}</h5>
+            <p class="mb-0 text-muted small" style="line-height: 1.45;">
+              {{ item.text }}
+            </p>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<!-- Analytics Charts -->
+<div class="row g-3 mb-4">
+  <!-- Bar Chart: 6 Months -->
+  <div class="col-12 col-lg-7">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-bar-chart-fill text-primary"></i>
+          Income vs Expenses (Last 6 Months)
+        </h2>
+        <span class="text-muted small">Comparative trends</span>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 300px; position: relative;">
+          <canvas id="insightsBarChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doughnut Chart: Categories -->
+  <div class="col-12 col-lg-5">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-pie-chart-fill text-info"></i>
+          Category Spending Ratio
+        </h2>
+        <span class="text-muted small">Current month share</span>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 300px; position: relative;">
+          <canvas id="insightsDoughnutChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Trajectory Trend Line Chart -->
+<div class="custom-card">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-graph-up text-primary"></i>
+      Day-by-Day Spending Trajectory This Month
+    </h2>
+    <span class="text-muted small">Daily vs Cumulative curve</span>
+  </div>
+  <div class="card-body-custom">
+    <div style="height: 240px; position: relative;">
+      <canvas id="insightsLineChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const insightsChartsData = {{ charts_data|tojson }};
+
+  function renderInsightsCharts() {
+    if (insightsChartsData.bar && document.getElementById('insightsBarChart')) {
+      initBarChart(
+        'insightsBarChart',
+        insightsChartsData.bar.labels,
+        insightsChartsData.bar.income,
+        insightsChartsData.bar.expense
+      );
+    }
+
+    if (insightsChartsData.doughnut && document.getElementById('insightsDoughnutChart')) {
+      initDoughnutChart(
+        'insightsDoughnutChart',
+        insightsChartsData.doughnut.labels,
+        insightsChartsData.doughnut.data,
+        insightsChartsData.doughnut.colors
+      );
+    }
+
+    if (insightsChartsData.line && document.getElementById('insightsLineChart')) {
+      initLineChart(
+        'insightsLineChart',
+        insightsChartsData.line.labels,
+        insightsChartsData.line.cumulative,
+        insightsChartsData.line.daily
+      );
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', renderInsightsCharts);
+  window.addEventListener('spendrThemeChanged', renderInsightsCharts);
+</script>
+{% endblock %}
+

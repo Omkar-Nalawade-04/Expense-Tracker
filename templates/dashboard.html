@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Fintech Dashboard - Spendr{% endblock %}
+{% block header_title %}Financial Overview{% endblock %}
+{% block header_subtitle %}Live metrics for {{ summary.month_name }}{% endblock %}
+
+{% block content %}
+<!-- Quick Action Banner / Shortcuts -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-expense" data-bs-toggle="modal" data-bs-target="#globalQuickAddModal"
+      onclick="document.getElementById('quickTypeExpense').checked=true; document.getElementById('quickTypeExpense').dispatchEvent(new Event('change'));">
+      <i class="bi bi-dash-circle-fill"></i>Add Expense
+    </button>
+    <button type="button" class="btn btn-income" data-bs-toggle="modal" data-bs-target="#globalQuickAddModal"
+      onclick="document.getElementById('quickTypeIncome').checked=true; document.getElementById('quickTypeIncome').dispatchEvent(new Event('change'));">
+      <i class="bi bi-plus-circle-fill"></i>Add Income
+    </button>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('transactions.index') }}" class="btn btn-outline-custom">
+      <i class="bi bi-list-ul"></i>All Transactions
+    </a>
+    <a href="{{ url_for('budgets.index') }}" class="btn btn-outline-custom">
+      <i class="bi bi-pie-chart"></i>Manage Budgets
+    </a>
+    <a href="{{ url_for('goals.index') }}" class="btn btn-outline-custom">
+      <i class="bi bi-bullseye"></i>Savings Goals
+    </a>
+  </div>
+</div>
+
+<!-- Key Stat Cards (4 Columns) -->
+<div class="row g-3 mb-4">
+  <!-- Card 1: Total Balance -->
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Net Balance</span>
+        <div class="stat-icon balance">
+          <i class="bi bi-wallet2"></i>
+        </div>
+      </div>
+      <div class="stat-value"
+        style="color: {% if summary.total_balance >= 0 %}var(--text-primary){% else %}var(--expense-red){% endif %};">
+        {{ summary.formatted_total_balance }}
+      </div>
+      <div class="stat-subtext">
+        <i class="bi bi-shield-check text-success"></i> All-time net liquidity
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 2: Income This Month -->
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Income (This Month)</span>
+        <div class="stat-icon income">
+          <i class="bi bi-arrow-down-left"></i>
+        </div>
+      </div>
+      <div class="stat-value text-success">
+        +{{ summary.formatted_month_income }}
+      </div>
+      <div class="stat-subtext">
+        <i class="bi bi-calendar-check text-muted"></i> Pocket money & freelance
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 3: Expenses This Month -->
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Expenses (This Month)</span>
+        <div class="stat-icon expense">
+          <i class="bi bi-arrow-up-right"></i>
+        </div>
+      </div>
+      <div class="stat-value text-danger">
+        -{{ summary.formatted_month_expense }}
+      </div>
+      <div class="stat-subtext">
+        <i class="bi bi-tag text-muted"></i> Top: <strong>{{ summary.top_category.name }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card 4: Budget Remaining -->
+  <div class="col-12 col-sm-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">Budget Remaining</span>
+        <div class="stat-icon budget">
+          <i class="bi bi-pie-chart-fill"></i>
+        </div>
+      </div>
+      <div class="stat-value"
+        style="color: {% if summary.remaining_budget > 0 %}var(--text-primary){% else %}var(--expense-red){% endif %};">
+        {{ summary.formatted_remaining_budget }}
+      </div>
+      <div class="stat-subtext">
+        <span>Budget: {{ summary.formatted_monthly_budget }}</span>
+        <span
+          class="badge {% if summary.budget_pct < 80 %}bg-success-subtle text-success{% elif summary.budget_pct < 100 %}bg-warning-subtle text-warning{% else %}bg-danger-subtle text-danger{% endif %} ms-auto">
+          {{ summary.budget_pct }}%
+        </span>
+      </div>
+      <div class="progress-custom mt-2">
+        <div class="progress-bar-custom"
+          style="width: {{ summary.budget_pct }}%; background-color: {% if summary.budget_pct < 80 %}var(--safe-green){% elif summary.budget_pct < 100 %}var(--warning-amber){% else %}var(--expense-red){% endif %};">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row g-3 mb-4">
+  <!-- Bar Chart: 6-Month Income vs Expense -->
+  <div class="col-12 col-xl-8">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-bar-chart-fill text-primary"></i>
+          6-Month Cash Flow Trend
+        </h2>
+        <span class="text-muted small">Income vs Expenses</span>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 280px; position: relative;">
+          <canvas id="incomeExpenseChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doughnut Chart: Category Breakdown -->
+  <div class="col-12 col-xl-4">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-pie-chart-fill text-info"></i>
+          Spending by Category
+        </h2>
+        <span class="text-muted small">This Month</span>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 280px; position: relative;">
+          <canvas id="categoryDoughnutChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Line Chart: Daily Cumulative Trend -->
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="custom-card mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-graph-up text-primary"></i>
+          Monthly Cumulative Expense Trajectory
+        </h2>
+        <span class="text-muted small">Day-by-day accumulation</span>
+      </div>
+      <div class="card-body-custom">
+        <div style="height: 220px; position: relative;">
+          <canvas id="expenseTrendChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Section: Recent Activity & Financial Targets -->
+<div class="row g-3">
+  <!-- Recent Transactions Table -->
+  <div class="col-12 col-lg-8">
+    <div class="custom-card h-100 mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-clock-history text-primary"></i>
+          Recent Transactions
+        </h2>
+        <a href="{{ url_for('transactions.index') }}" class="btn btn-outline-custom btn-sm">
+          View All <i class="bi bi-arrow-right"></i>
+        </a>
+      </div>
+      <div class="card-body-custom p-0">
+        {% if summary.recent_transactions %}
+        <div class="table-custom-wrapper">
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th>Transaction</th>
+                <th>Category</th>
+                <th>Date</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in summary.recent_transactions %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="tx-icon-box" style="background-color: {{ tx.bg }}; color: {{ tx.color }};">
+                      <i class="bi {{ tx.icon }}"></i>
+                    </div>
+                    <div>
+                      <div class="fw-semibold">{{ tx.title }}</div>
+                      <span class="badge-custom {{ 'badge-income' if tx.type == 'income' else 'badge-expense' }}">
+                        {{ tx.type|capitalize }}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="text-muted small">{{ tx.category }}</span>
+                </td>
+                <td>
+                  <span class="text-muted small">{{ tx.date }}</span>
+                </td>
+                <td class="text-end fw-bold {{ 'text-success' if tx.type == 'income' else 'text-danger' }}">
+                  {{ '+' if tx.type == 'income' else '-' }}{{ tx.formatted_amount }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+          <i class="bi bi-receipt text-muted" style="font-size: 2.5rem;"></i>
+          <p class="text-muted mt-2 mb-0">No transactions recorded yet.</p>
+          <button type="button" class="btn btn-primary-custom btn-sm mt-3" data-bs-toggle="modal"
+            data-bs-target="#globalQuickAddModal">
+            <i class="bi bi-plus-lg"></i> Add First Transaction
+          </button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Savings Goals & Upcoming Bills Widgets -->
+  <div class="col-12 col-lg-4 d-flex flex-column gap-3">
+    <!-- Active Savings Goals Widget -->
+    <div class="custom-card flex-fill mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-bullseye text-purple" style="color: var(--savings-purple);"></i>
+          Savings Progress
+        </h2>
+        <a href="{{ url_for('goals.index') }}" class="btn btn-outline-custom btn-sm">
+          Goals <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+      <div class="card-body-custom">
+        {% if summary.active_goals %}
+        <div class="d-flex flex-column gap-3">
+          {% for g in summary.active_goals %}
+          <div>
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="fw-semibold small text-truncate" style="max-width: 170px;">{{ g.name }}</span>
+              <span class="badge-custom badge-safe">{{ g.percentage }}%</span>
+            </div>
+            <div class="progress-custom mb-1">
+              <div class="progress-bar-custom" style="width: {{ g.percentage }}%; background: var(--brand-gradient);">
+              </div>
+            </div>
+            <div class="d-flex justify-content-between text-muted" style="font-size: 0.75rem;">
+              <span>Saved: ₹{{ "{:,.2f}".format(g.current_amount) }}</span>
+              <span>Target: ₹{{ "{:,.2f}".format(g.target_amount) }}</span>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+          <p class="text-muted small mb-2">No active savings goals.</p>
+          <a href="{{ url_for('goals.index') }}" class="btn btn-outline-custom btn-sm">
+            <i class="bi bi-plus"></i> Create Goal
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Upcoming Recurring Bills Widget -->
+    <div class="custom-card flex-fill mb-0">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-calendar-event-fill text-warning"></i>
+          Upcoming Bills
+        </h2>
+        <a href="{{ url_for('recurring.index') }}" class="btn btn-outline-custom btn-sm">
+          Bills <i class="bi bi-chevron-right"></i>
+        </a>
+      </div>
+      <div class="card-body-custom p-0">
+        {% if summary.upcoming_bills %}
+        <div class="list-group list-group-flush">
+          {% for bill in summary.upcoming_bills %}
+          <div
+            class="list-group-item bg-transparent d-flex justify-content-between align-items-center py-2 px-3 border-bottom"
+            style="border-color: var(--border-color)!important;">
+            <div>
+              <div class="fw-semibold small" style="color: var(--text-primary);">{{ bill.name }}</div>
+              <small class="text-muted">Due: {{ bill.next_due_date.strftime('%d %b, %Y') }}</small>
+            </div>
+            <div class="text-end">
+              <div class="fw-bold text-danger small">₹{{ "{:,.2f}".format(bill.amount) }}</div>
+              <form action="{{ url_for('recurring.pay', id=bill.id) }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-success p-0 px-2 mt-1" style="font-size: 0.72rem;">
+                  Pay
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-3">
+          <p class="text-muted small mb-0">No upcoming bills due soon.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Structured charts JSON data passed directly from server
+  const dashboardChartsData = {{ charts_data| tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

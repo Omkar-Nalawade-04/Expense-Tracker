@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Export - Spendr{% endblock %}
+{% block header_title %}Financial Reports & Export{% endblock %}
+{% block header_subtitle %}Generate itemized financial statements, export to CSV, and download branded PDF reports{%
+endblock %}
+
+{% block content %}
+<!-- Date Range Selector & Export Actions -->
+<div class="custom-card mb-4">
+  <div class="card-body-custom p-3">
+    <form method="GET" action="{{ url_for('reports.index') }}" class="row g-3 align-items-end">
+      <div class="col-12 col-md-4">
+        <label class="form-label-custom small mb-1">Start Date</label>
+        <input type="date" name="start_date" value="{{ start_date }}" class="form-control-custom" required>
+      </div>
+      <div class="col-12 col-md-4">
+        <label class="form-label-custom small mb-1">End Date</label>
+        <input type="date" name="end_date" value="{{ end_date }}" class="form-control-custom" required>
+      </div>
+      <div class="col-12 col-md-4 d-flex gap-2">
+        <button type="submit" class="btn btn-outline-custom w-100 py-2">
+          <i class="bi bi-funnel"></i> Apply Range
+        </button>
+        <a href="{{ url_for('reports.export_csv', start_date=start_date, end_date=end_date) }}"
+          class="btn btn-outline-success w-100 py-2" title="Export Raw CSV">
+          <i class="bi bi-filetype-csv me-1"></i>CSV
+        </a>
+        <a href="{{ url_for('reports.export_pdf', start_date=start_date, end_date=end_date) }}"
+          class="btn btn-primary-custom w-100 py-2" title="Generate ReportLab PDF">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Statement Executive Overview -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Income Credited</span>
+          <div class="stat-value text-success mt-1" style="font-size: 1.5rem;">+{{ formatted_income }}</div>
+        </div>
+        <div class="stat-icon income"><i class="bi bi-arrow-down-left"></i></div>
+      </div>
+      <small class="text-muted">In selected period</small>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Expenses Debited</span>
+          <div class="stat-value text-danger mt-1" style="font-size: 1.5rem;">-{{ formatted_expense }}</div>
+        </div>
+        <div class="stat-icon expense"><i class="bi bi-arrow-up-right"></i></div>
+      </div>
+      <small class="text-muted">In selected period</small>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Net Period Surplus</span>
+          <div class="stat-value mt-1"
+            style="font-size: 1.5rem; color: {% if net_savings >= 0 %}var(--safe-green){% else %}var(--expense-red){% endif %};">
+            {{ formatted_net_savings }}
+          </div>
+        </div>
+        <div class="stat-icon balance"><i class="bi bi-bank"></i></div>
+      </div>
+      <small class="text-muted">{{ tx_count }} total transactions recorded</small>
+    </div>
+  </div>
+</div>
+
+<!-- Category Breakdown Table for Period -->
+<div class="custom-card mb-4">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-pie-chart text-primary"></i>
+      Category Expense Breakdown ({{ start_date }} to {{ end_date }})
+    </h2>
+    <span class="text-muted small">{{ category_summary|length }} active categories</span>
+  </div>
+  <div class="card-body-custom p-0">
+    {% if category_summary %}
+    <div class="table-custom-wrapper">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Transactions Count</th>
+            <th>Share of Total</th>
+            <th class="text-end">Total Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in category_summary %}
+          <tr>
+            <td>
+              <span class="fw-bold" style="color: var(--text-primary);">{{ item.name }}</span>
+            </td>
+            <td>
+              <span class="text-muted small">{{ item.count }} transaction{{ 's' if item.count > 1 else '' }}</span>
+            </td>
+            <td style="width: 35%;">
+              <div class="d-flex align-items-center gap-2">
+                <div class="progress-custom flex-grow-1" style="height: 6px;">
+                  <div class="progress-bar-custom"
+                    style="width: {{ item.percentage }}%; background: var(--brand-gradient);"></div>
+                </div>
+                <span class="small fw-semibold text-secondary" style="min-width: 45px;">{{ item.percentage }}%</span>
+              </div>
+            </td>
+            <td class="text-end fw-bold text-danger">
+              -{{ item.formatted_total }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-4">
+      <p class="text-muted mb-0">No expense records found in this date range.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Itemized Transaction Statement -->
+<div class="custom-card">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-list-check text-primary"></i>
+      Itemized Transaction Statement
+    </h2>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('reports.export_csv', start_date=start_date, end_date=end_date) }}"
+        class="btn btn-outline-custom btn-sm">
+        <i class="bi bi-download"></i> Download CSV
+      </a>
+      <a href="{{ url_for('reports.export_pdf', start_date=start_date, end_date=end_date) }}"
+        class="btn btn-primary-custom btn-sm">
+        <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+      </a>
+    </div>
+  </div>
+
+  <div class="card-body-custom p-0">
+    {% if transactions %}
+    <div class="table-custom-wrapper">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Title & Description</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th class="text-end">Amount (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+          <tr>
+            <td>
+              <span class="fw-semibold text-secondary small">{{ tx.date.strftime('%d %b, %Y') }}</span>
+            </td>
+            <td>
+              <div class="fw-bold" style="color: var(--text-primary);">{{ tx.title }}</div>
+              {% if tx.description %}
+              <div class="text-muted small">{{ tx.description }}</div>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge rounded-pill bg-secondary-subtle text-secondary border px-2 py-1">
+                {{ tx.category }}
+              </span>
+            </td>
+            <td>
+              <span class="badge-custom {{ 'badge-income' if tx.type == 'income' else 'badge-expense' }}">
+                {{ tx.type|capitalize }}
+              </span>
+            </td>
+            <td class="text-end fw-bold {{ 'text-success' if tx.type == 'income' else 'text-danger' }}">
+              {{ '+' if tx.type == 'income' else '-' }}₹{{ "{:,.2f}".format(tx.amount) }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-file-earmark-x text-muted" style="font-size: 3rem;"></i>
+      <h5 class="fw-bold mt-3 mb-1" style="color: var(--text-primary);">No transactions in this period</h5>
+      <p class="text-muted small">Select a wider date range to view and export reports.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,99 @@
+/* ==========================================================================
+   SPENDR DESIGN SYSTEM - THEME VARIABLES (Dark & Light)
+   ========================================================================== */
+
+:root, [data-theme="dark"] {
+  /* Dark Theme (Default) - Deep Navy & Charcoal Fintech Aesthetic */
+  --bg-body: #0b0f19;
+  --bg-sidebar: #0f172a;
+  --bg-card: #131d31;
+  --bg-card-hover: #18233b;
+  --bg-card-secondary: #1a253c;
+  --bg-input: #1a2336;
+  --bg-input-focus: #1f2b42;
+  
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-color-hover: rgba(255, 255, 255, 0.16);
+  --border-focus: #3b82f6;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #0f172a;
+
+  /* Fintech Accents */
+  --brand-primary: #3b82f6;
+  --brand-primary-hover: #2563eb;
+  --brand-primary-rgb: 59, 130, 246;
+  --brand-gradient: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  --brand-accent: #6366f1;
+
+  --income-green: #10b981;
+  --income-green-rgb: 16, 185, 129;
+  --income-bg: rgba(16, 185, 129, 0.12);
+
+  --expense-red: #f43f5e;
+  --expense-red-rgb: 244, 63, 94;
+  --expense-bg: rgba(244, 63, 94, 0.12);
+
+  --safe-green: #10b981;
+  --warning-amber: #f59e0b;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --savings-purple: #8b5cf6;
+  --savings-bg: rgba(139, 92, 246, 0.12);
+
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.5);
+
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-text: #94a3b8;
+}
+
+[data-theme="light"] {
+  /* Light Theme - Clean Modern Minimalist Aesthetic */
+  --bg-body: #f8fafc;
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-card-secondary: #f1f5f9;
+  --bg-input: #ffffff;
+  --bg-input-focus: #ffffff;
+
+  --border-color: #e2e8f0;
+  --border-color-hover: #cbd5e1;
+  --border-focus: #3b82f6;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
+  --text-inverse: #ffffff;
+
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-rgb: 37, 99, 235;
+  --brand-gradient: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  --brand-accent: #4f46e5;
+
+  --income-green: #059669;
+  --income-green-rgb: 5, 150, 105;
+  --income-bg: rgba(5, 150, 105, 0.1);
+
+  --expense-red: #e11d48;
+  --expense-red-rgb: 225, 29, 72;
+  --expense-bg: rgba(225, 29, 72, 0.1);
+
+  --safe-green: #059669;
+  --warning-amber: #d97706;
+  --warning-bg: rgba(217, 119, 6, 0.1);
+  --savings-purple: #7c3aed;
+  --savings-bg: rgba(124, 58, 237, 0.1);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+
+  --chart-grid: rgba(0, 0, 0, 0.06);
+  --chart-text: #64748b;
+}
+

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Add Transaction - Spendr{% endblock %}
+{% block header_title %}Add Transaction{% endblock %}
+{% block header_subtitle %}Record a new financial entry{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+    <div class="custom-card">
+      <div class="card-header-custom">
+        <h2 class="card-title-custom">
+          <i class="bi bi-plus-circle-fill text-primary"></i>
+          New Transaction Entry
+        </h2>
+        <a href="{{ url_for('transactions.index') }}" class="btn btn-outline-custom btn-sm">
+          <i class="bi bi-arrow-left"></i> Back to List
+        </a>
+      </div>
+
+      <div class="card-body-custom p-4">
+        <form method="POST" action="{{ url_for('transactions.add') }}" class="transaction-form-sync">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <!-- Type Selector -->
+          <div class="mb-4">
+            <label class="form-label-custom">Transaction Type</label>
+            <div class="btn-group w-100" role="group">
+              <input type="radio" class="btn-check" name="type" id="pageTypeExpense" value="expense" checked>
+              <label class="btn btn-outline-danger py-2" for="pageTypeExpense">
+                <i class="bi bi-arrow-up-right me-1"></i>Expense (Money Out)
+              </label>
+
+              <input type="radio" class="btn-check" name="type" id="pageTypeIncome" value="income">
+              <label class="btn btn-outline-success py-2" for="pageTypeIncome">
+                <i class="bi bi-arrow-down-left me-1"></i>Income (Money In)
+              </label>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="mb-3">
+            <label for="pageTitle" class="form-label-custom">Transaction Title</label>
+            <input type="text" class="form-control-custom" id="pageTitle" name="title" placeholder="e.g. Zomato Biryani, Metro Topup, Freelance Web Design" required autofocus>
+          </div>
+
+          <!-- Amount -->
+          <div class="mb-3">
+            <label for="pageAmount" class="form-label-custom">Amount (₹)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-secondary-subtle border-0 fw-bold" style="color: var(--text-primary);">₹</span>
+              <input type="number" step="0.01" min="0.01" class="form-control-custom" id="pageAmount" name="amount" placeholder="0.00" required>
+            </div>
+          </div>
+
+          <!-- Category -->
+          <div class="mb-3">
+            <label for="pageCategory" class="form-label-custom">Category</label>
+            <select class="form-select-custom" id="pageCategory" name="category" required>
+              {% for cat in expense_categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Date -->
+          <div class="mb-3">
+            <label for="pageDate" class="form-label-custom">Date of Transaction</label>
+            <input type="date" class="form-control-custom" id="pageDate" name="date" value="{{ today }}" required>
+          </div>
+
+          <!-- Description / Notes -->
+          <div class="mb-4">
+            <label for="pageDesc" class="form-label-custom">Notes / Details (Optional)</label>
+            <textarea class="form-control-custom" id="pageDesc" name="description" rows="3" placeholder="Additional notes or payment method details..."></textarea>
+          </div>
+
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('transactions.index') }}" class="btn btn-outline-custom w-50 py-2">
+              Cancel
+            </a>
+            <button type="submit" class="btn btn-primary-custom w-50 py-2">
+              <i class="bi bi-check-lg"></i> Record Entry
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

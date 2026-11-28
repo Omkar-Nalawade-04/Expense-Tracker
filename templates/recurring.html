@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Recurring Bills - Spendr{% endblock %}
+{% block header_title %}Recurring Bills & Subscriptions{% endblock %}
+{% block header_subtitle %}Automate regular commitments, track due dates, and record payments with 1-click{% endblock %}
+
+{% block content %}
+<!-- Committed Spend Summary & Add Bill Action -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Monthly Committed Bills</span>
+          <div class="stat-value text-danger mt-1" style="font-size: 1.5rem;">{{ total_monthly_committed }}</div>
+        </div>
+        <div class="stat-icon expense"><i class="bi bi-calendar-check"></i></div>
+      </div>
+      <small class="text-muted">Total fixed regular outflows</small>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Active Subscriptions / Bills</span>
+          <div class="stat-value text-primary mt-1" style="font-size: 1.5rem;">{{ bills|length }} Active</div>
+        </div>
+        <div class="stat-icon balance"><i class="bi bi-repeat"></i></div>
+      </div>
+      <small class="text-muted">Rent, Mobile, OTT & Gym</small>
+    </div>
+  </div>
+
+  <div class="col-12 col-xl-4 d-flex align-items-center">
+    <button type="button" class="btn btn-primary-custom w-100 py-3 shadow" data-bs-toggle="modal" data-bs-target="#addRecurringModal">
+      <i class="bi bi-plus-lg fs-5"></i> Add New Recurring Bill
+    </button>
+  </div>
+</div>
+
+<!-- Overdue Bills Alert Section if any -->
+{% if overdue_bills %}
+<div class="custom-card mb-4" style="border: 1px solid rgba(244, 63, 94, 0.4); background: rgba(244, 63, 94, 0.08);">
+  <div class="card-body-custom p-3">
+    <div class="d-flex align-items-center gap-2 mb-2 text-danger fw-bold">
+      <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+      <span>{{ overdue_bills|length }} Overdue Payment{{ 's' if overdue_bills|length > 1 else '' }} Detected!</span>
+    </div>
+    <div class="row g-2">
+      {% for b in overdue_bills %}
+      <div class="col-12 col-md-6">
+        <div class="d-flex justify-content-between align-items-center p-2 rounded" style="background: var(--bg-card); border: 1px solid var(--border-color);">
+          <div>
+            <strong style="color: var(--text-primary);">{{ b.name }}</strong>
+            <div class="text-danger small">Overdue since {{ b.next_due_date.strftime('%d %b, %Y') }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="fw-bold text-danger">₹{{ "{:,.2f}".format(b.amount) }}</span>
+            <form action="{{ url_for('recurring.pay', id=b.id) }}" method="POST">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger btn-sm py-1 px-2">Pay & Clear</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Recurring Bills Table / Cards -->
+<div class="custom-card">
+  <div class="card-header-custom">
+    <h2 class="card-title-custom">
+      <i class="bi bi-receipt text-primary"></i>
+      Scheduled Recurring Outflows
+    </h2>
+    <span class="text-muted small">Paying auto-creates a transaction & advances next due date</span>
+  </div>
+
+  <div class="card-body-custom p-0">
+    {% if bills %}
+    <div class="table-custom-wrapper">
+      <table class="table-custom">
+        <thead>
+          <tr>
+            <th>Bill Name & Notes</th>
+            <th>Category</th>
+            <th>Frequency</th>
+            <th>Next Due Date</th>
+            <th>Amount (₹)</th>
+            <th class="text-center" style="width: 170px;">Payment Action</th>
+            <th class="text-center" style="width: 100px;">Manage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for bill in bills %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="tx-icon-box" style="background: rgba(59, 130, 246, 0.12); color: #3b82f6;">
+                  <i class="bi bi-repeat"></i>
+                </div>
+                <div>
+                  <div class="fw-bold" style="color: var(--text-primary);">{{ bill.name }}</div>
+                  {% if bill.notes %}
+                  <div class="text-muted small">{{ bill.notes }}</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td>
+              <span class="badge rounded-pill bg-secondary-subtle text-secondary border px-2 py-1">
+                {{ bill.category }}
+              </span>
+            </td>
+            <td>
+              <span class="badge bg-primary-subtle text-primary border px-2 py-1">
+                {{ bill.frequency }}
+              </span>
+            </td>
+            <td>
+              {% if bill.is_overdue %}
+                <span class="badge-custom badge-exceeded">
+                  <i class="bi bi-exclamation-circle-fill"></i> Overdue ({{ bill.next_due_date.strftime('%d %b') }})
+                </span>
+              {% else %}
+                <span class="small fw-semibold text-secondary">
+                  {{ bill.next_due_date.strftime('%d %b, %Y') }}
+                  <span class="text-muted">({{ bill.days_until_due }}d)</span>
+                </span>
+              {% endif %}
+            </td>
+            <td class="fw-bold text-danger" style="font-size: 1rem;">
+              ₹{{ "{:,.2f}".format(bill.amount) }}
+            </td>
+            <td class="text-center">
+              <form action="{{ url_for('recurring.pay', id=bill.id) }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-income btn-sm w-100 py-1" title="Mark as Paid">
+                  <i class="bi bi-check2-circle me-1"></i>Mark Paid
+                </button>
+              </form>
+            </td>
+            <td class="text-center">
+              <div class="d-flex justify-content-center gap-1">
+                <button type="button" class="btn btn-outline-custom p-1 px-2 btn-sm" data-bs-toggle="modal" data-bs-target="#editRecurringModal"
+                        data-id="{{ bill.id }}"
+                        data-name="{{ bill.name }}"
+                        data-amount="{{ bill.amount }}"
+                        data-category="{{ bill.category }}"
+                        data-frequency="{{ bill.frequency }}"
+                        data-due="{{ bill.next_due_date.strftime('%Y-%m-%d') }}"
+                        data-notes="{{ bill.notes or '' }}"
+                        title="Edit Bill">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="button" class="btn btn-outline-danger p-1 px-2 btn-sm" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                        data-action="{{ url_for('recurring.delete', id=bill.id) }}"
+                        data-name="{{ bill.name }}"
+                        title="Delete Bill">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-arrow-repeat text-muted" style="font-size: 3rem;"></i>
+      <h5 class="fw-bold mt-3 mb-1" style="color: var(--text-primary);">No recurring bills registered</h5>
+      <p class="text-muted small">Stay on top of Rent, Mobile 5G packs, Jio Fiber, and Netflix without missing due dates.</p>
+      <button type="button" class="btn btn-primary-custom btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#addRecurringModal">
+        <i class="bi bi-plus-lg"></i> Add First Recurring Bill
+      </button>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Modal: Add Recurring Bill -->
+<div class="modal fade" id="addRecurringModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form method="POST" action="{{ url_for('recurring.add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-repeat text-primary me-2"></i>Add Recurring Expense
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="billName" class="form-label-custom">Bill / Subscription Name</label>
+            <input type="text" class="form-control-custom" id="billName" name="name" placeholder="e.g. PG Rent, Jio Fiber, Spotify Student" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label for="billAmount" class="form-label-custom">Amount (₹)</label>
+            <div class="input-group">
+              <span class="input-group-text bg-secondary-subtle border-0 fw-bold" style="color: var(--text-primary);">₹</span>
+              <input type="number" step="0.01" min="1" class="form-control-custom" id="billAmount" name="amount" placeholder="e.g. 6500" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="billCategory" class="form-label-custom">Category</label>
+            <select class="form-select-custom" id="billCategory" name="category" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="billFrequency" class="form-label-custom">Billing Cycle Frequency</label>
+            <select class="form-select-custom" id="billFrequency" name="frequency" required>
+              <option value="Monthly" selected>Monthly</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="billNextDue" class="form-label-custom">Next Due Date</label>
+            <input type="date" class="form-control-custom" id="billNextDue" name="next_due_date" value="{{ today }}" required>
+          </div>
+          <div class="mb-0">
+            <label for="billNotes" class="form-label-custom">Notes / Details (Optional)</label>
+            <input type="text" class="form-control-custom" id="billNotes" name="notes" placeholder="e.g. Google Pay to Landlord">
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Schedule Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Recurring Bill -->
+<div class="modal fade" id="editRecurringModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form id="editRecurringForm" method="POST" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">Edit Recurring Bill</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="editBillName" class="form-label-custom">Bill Name</label>
+            <input type="text" class="form-control-custom" id="editBillName" name="name" required>
+          </div>
+          <div class="mb-3">
+            <label for="editBillAmount" class="form-label-custom">Amount (₹)</label>
+            <input type="number" step="0.01" min="1" class="form-control-custom" id="editBillAmount" name="amount" required>
+          </div>
+          <div class="mb-3">
+            <label for="editBillCategory" class="form-label-custom">Category</label>
+            <select class="form-select-custom" id="editBillCategory" name="category" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="editBillFrequency" class="form-label-custom">Frequency</label>
+            <select class="form-select-custom" id="editBillFrequency" name="frequency" required>
+              <option value="Monthly">Monthly</option>
+              <option value="Weekly">Weekly</option>
+              <option value="Yearly">Yearly</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="editBillDue" class="form-label-custom">Next Due Date</label>
+            <input type="date" class="form-control-custom" id="editBillDue" name="next_due_date" required>
+          </div>
+          <div class="mb-0">
+            <label for="editBillNotes" class="form-label-custom">Notes</label>
+            <input type="text" class="form-control-custom" id="editBillNotes" name="notes">
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Edit bill modal population
+  const editRecurringModal = document.getElementById('editRecurringModal');
+  if (editRecurringModal) {
+    editRecurringModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      const amount = button.getAttribute('data-amount');
+      const category = button.getAttribute('data-category');
+      const freq = button.getAttribute('data-frequency');
+      const due = button.getAttribute('data-due');
+      const notes = button.getAttribute('data-notes');
+
+      editRecurringModal.querySelector('#editRecurringForm').action = `/recurring/edit/${id}`;
+      editRecurringModal.querySelector('#editBillName').value = name;
+      editRecurringModal.querySelector('#editBillAmount').value = amount;
+      editRecurringModal.querySelector('#editBillCategory').value = category;
+      editRecurringModal.querySelector('#editBillFrequency').value = freq;
+      editRecurringModal.querySelector('#editBillDue').value = due;
+      editRecurringModal.querySelector('#editBillNotes').value = notes;
+    });
+  }
+</script>
+{% endblock %}
+

@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+
+{% block title %}Savings Goals - Spendr{% endblock %}
+{% block header_title %}Savings Goals{% endblock %}
+{% block header_subtitle %}Set financial milestones, save systematically, and achieve your dreams{% endblock %}
+
+{% block content %}
+<!-- Goals Portfolio Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Total Saved Across Goals</span>
+          <div class="stat-value text-success mt-1" style="font-size: 1.5rem;">{{ total_saved }}</div>
+        </div>
+        <div class="stat-icon income"><i class="bi bi-piggy-bank-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Total Target Ambition</span>
+          <div class="stat-value mt-1" style="font-size: 1.5rem; color: var(--text-primary);">{{ total_target }}</div>
+        </div>
+        <div class="stat-icon balance"><i class="bi bi-bullseye"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card py-3">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <span class="stat-label">Overall Completion</span>
+          <div class="stat-value text-primary mt-1" style="font-size: 1.5rem;">{{ overall_progress }}%</div>
+        </div>
+        <div class="stat-icon budget"><i class="bi bi-award-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Header with Action -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="fw-bold mb-0" style="color: var(--text-primary); font-size: 1.15rem;">
+    Your Active & Completed Goals ({{ goals|length }})
+  </h4>
+  <button type="button" class="btn btn-primary-custom btn-sm" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+    <i class="bi bi-plus-lg"></i> Create Savings Goal
+  </button>
+</div>
+
+<!-- Goals Grid -->
+<div class="row g-3">
+  {% if goals %}
+    {% for goal in goals %}
+    <div class="col-12 col-md-6 col-xl-4">
+      <div class="custom-card h-100 mb-0 position-relative">
+        {% if goal.is_completed %}
+        <div class="position-absolute top-0 end-0 m-3">
+          <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+            <i class="bi bi-check-circle-fill me-1"></i>Completed
+          </span>
+        </div>
+        {% endif %}
+
+        <div class="card-body-custom">
+          <!-- Icon & Title -->
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <div class="tx-icon-box" style="background: rgba(139, 92, 246, 0.15); color: var(--savings-purple);">
+              <i class="bi bi-stars"></i>
+            </div>
+            <div class="pe-5">
+              <h5 class="fw-bold mb-0 text-truncate" style="color: var(--text-primary); font-size: 1.05rem;" title="{{ goal.name }}">
+                {{ goal.name }}
+              </h5>
+              <small class="text-muted">{{ goal.category }}</small>
+            </div>
+          </div>
+
+          {% if goal.description %}
+          <p class="text-muted small mb-3" style="font-size: 0.82rem; min-height: 38px;">
+            {{ goal.description }}
+          </p>
+          {% else %}
+          <div style="min-height: 38px;"></div>
+          {% endif %}
+
+          <!-- Saved vs Target -->
+          <div class="d-flex justify-content-between align-items-end mb-2">
+            <div>
+              <span class="text-muted small">Current Savings</span>
+              <div class="fs-4 fw-bold text-success">₹{{ "{:,.2f}".format(goal.current_amount) }}</div>
+            </div>
+            <div class="text-end">
+              <span class="text-muted small">Target Goal</span>
+              <div class="fw-bold" style="color: var(--text-primary);">₹{{ "{:,.2f}".format(goal.target_amount) }}</div>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="progress-custom my-2" style="height: 10px;">
+            <div class="progress-bar-custom" style="width: {{ goal.percentage }}%; background: {% if goal.is_completed %}var(--safe-green){% else %}var(--brand-gradient){% endif %};"></div>
+          </div>
+
+          <!-- Progress Footer -->
+          <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
+            <span><strong>{{ goal.percentage }}%</strong> saved</span>
+            <span>
+              {% if goal.days_remaining > 0 %}
+                <i class="bi bi-clock me-1"></i>{{ goal.days_remaining }} days left
+              {% elif goal.days_remaining == 0 %}
+                Due today!
+              {% else %}
+                <span class="text-warning">Past target date</span>
+              {% endif %}
+            </span>
+          </div>
+
+          <!-- Goal Quick Actions: Add / Withdraw Money -->
+          <div class="d-flex gap-2 mb-3">
+            <button type="button" class="btn btn-income btn-sm w-50 py-1" data-bs-toggle="modal" data-bs-target="#addMoneyModal"
+                    data-id="{{ goal.id }}" data-name="{{ goal.name }}">
+              <i class="bi bi-plus"></i> Deposit
+            </button>
+            <button type="button" class="btn btn-outline-custom btn-sm w-50 py-1" data-bs-toggle="modal" data-bs-target="#withdrawMoneyModal"
+                    data-id="{{ goal.id }}" data-name="{{ goal.name }}" data-current="{{ goal.current_amount }}">
+              <i class="bi bi-dash"></i> Withdraw
+            </button>
+          </div>
+
+          <!-- Card Bottom Edit/Delete Actions -->
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: var(--border-color)!important;">
+            <span class="text-muted" style="font-size: 0.75rem;">
+              Target: {{ goal.target_date.strftime('%d %b, %Y') }}
+            </span>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-outline-custom p-1 px-2 btn-sm" data-bs-toggle="modal" data-bs-target="#editGoalModal"
+                      data-id="{{ goal.id }}"
+                      data-name="{{ goal.name }}"
+                      data-target="{{ goal.target_amount }}"
+                      data-date="{{ goal.target_date.strftime('%Y-%m-%d') }}"
+                      data-category="{{ goal.category }}"
+                      data-desc="{{ goal.description or '' }}"
+                      title="Edit Goal Details">
+                <i class="bi bi-pencil"></i>
+              </button>
+              <button type="button" class="btn btn-outline-danger p-1 px-2 btn-sm" data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('goals.delete', id=goal.id) }}"
+                      data-name="{{ goal.name }}"
+                      title="Delete Goal">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="col-12">
+      <div class="custom-card text-center py-5">
+        <i class="bi bi-bullseye text-muted" style="font-size: 3rem;"></i>
+        <h5 class="fw-bold mt-3 mb-1" style="color: var(--text-primary);">No savings goals created yet</h5>
+        <p class="text-muted small">Saving for a new laptop, campus trip, or emergency fund? Set a target to stay disciplined.</p>
+        <button type="button" class="btn btn-primary-custom btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+          <i class="bi bi-plus-lg"></i> Set First Savings Goal
+        </button>
+      </div>
+    </div>
+  {% endif %}
+</div>
+
+<!-- Modal: Create Goal -->
+<div class="modal fade" id="addGoalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form method="POST" action="{{ url_for('goals.add') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-bullseye text-primary me-2"></i>Create New Savings Goal
+          </h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="goalName" class="form-label-custom">Goal Name</label>
+            <input type="text" class="form-control-custom" id="goalName" name="name" placeholder="e.g. New Coding Laptop, Goa Vacation" required>
+          </div>
+          <div class="mb-3">
+            <label for="goalTarget" class="form-label-custom">Target Amount (₹)</label>
+            <input type="number" step="0.01" min="1" class="form-control-custom" id="goalTarget" name="target_amount" placeholder="e.g. 50000" required>
+          </div>
+          <div class="mb-3">
+            <label for="goalCurrent" class="form-label-custom">Initial Starting Deposit (₹)</label>
+            <input type="number" step="0.01" min="0" class="form-control-custom" id="goalCurrent" name="current_amount" value="0">
+          </div>
+          <div class="mb-3">
+            <label for="goalCategory" class="form-label-custom">Category</label>
+            <select class="form-select-custom" id="goalCategory" name="category">
+              <option value="Electronics">Electronics & Tech</option>
+              <option value="Travel">Travel & Outing</option>
+              <option value="Emergency Fund">Emergency Fund</option>
+              <option value="Education">Education & Courses</option>
+              <option value="Vehicle">Vehicle / Bike</option>
+              <option value="General">General Milestone</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label for="goalDate" class="form-label-custom">Target Completion Date</label>
+            <input type="date" class="form-control-custom" id="goalDate" name="target_date" value="{{ today }}" required>
+          </div>
+          <div class="mb-0">
+            <label for="goalDesc" class="form-label-custom">Description / Motivation (Optional)</label>
+            <textarea class="form-control-custom" id="goalDesc" name="description" rows="2" placeholder="Why are you saving for this?"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Create Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Deposit Money into Goal -->
+<div class="modal fade" id="addMoneyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-content-custom">
+      <form id="addMoneyForm" method="POST" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h6 class="modal-title fw-bold">Deposit to <span id="addMoneyGoalName"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <label class="form-label-custom">Amount to Add (₹)</label>
+          <input type="number" step="0.01" min="1" class="form-control-custom" name="amount" placeholder="e.g. 1500" required autofocus>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn btn-income w-100 py-2">Confirm Deposit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Withdraw Money from Goal -->
+<div class="modal fade" id="withdrawMoneyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content modal-content-custom">
+      <form id="withdrawMoneyForm" method="POST" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h6 class="modal-title fw-bold">Withdraw from <span id="withdrawMoneyGoalName"></span></h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div class="text-muted small mb-2">Available: ₹<span id="withdrawAvailableSpan">0.00</span></div>
+          <label class="form-label-custom">Amount to Withdraw (₹)</label>
+          <input type="number" step="0.01" min="1" class="form-control-custom" name="amount" placeholder="e.g. 500" required autofocus>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn btn-outline-danger w-100 py-2">Confirm Withdrawal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Edit Goal Details -->
+<div class="modal fade" id="editGoalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content modal-content-custom">
+      <form id="editGoalForm" method="POST" action="">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-header modal-header-custom">
+          <h5 class="modal-title fw-bold">Edit Goal Details</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label for="editGoalName" class="form-label-custom">Goal Name</label>
+            <input type="text" class="form-control-custom" id="editGoalName" name="name" required>
+          </div>
+          <div class="mb-3">
+            <label for="editGoalTarget" class="form-label-custom">Target Amount (₹)</label>
+            <input type="number" step="0.01" min="1" class="form-control-custom" id="editGoalTarget" name="target_amount" required>
+          </div>
+          <div class="mb-3">
+            <label for="editGoalCategory" class="form-label-custom">Category</label>
+            <input type="text" class="form-control-custom" id="editGoalCategory" name="category" required>
+          </div>
+          <div class="mb-3">
+            <label for="editGoalDate" class="form-label-custom">Target Date</label>
+            <input type="date" class="form-control-custom" id="editGoalDate" name="target_date" required>
+          </div>
+          <div class="mb-0">
+            <label for="editGoalDesc" class="form-label-custom">Description</label>
+            <textarea class="form-control-custom" id="editGoalDesc" name="description" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer modal-footer-custom">
+          <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Add money modal
+  const addMoneyModal = document.getElementById('addMoneyModal');
+  if (addMoneyModal) {
+    addMoneyModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      addMoneyModal.querySelector('#addMoneyForm').action = `/goals/add-money/${id}`;
+      addMoneyModal.querySelector('#addMoneyGoalName').textContent = name;
+    });
+  }
+
+  // Withdraw money modal
+  const withdrawMoneyModal = document.getElementById('withdrawMoneyModal');
+  if (withdrawMoneyModal) {
+    withdrawMoneyModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      const current = button.getAttribute('data-current');
+      withdrawMoneyModal.querySelector('#withdrawMoneyForm').action = `/goals/withdraw-money/${id}`;
+      withdrawMoneyModal.querySelector('#withdrawMoneyGoalName').textContent = name;
+      withdrawMoneyModal.querySelector('#withdrawAvailableSpan').textContent = Number(current).toLocaleString('en-IN', {minimumFractionDigits: 2});
+    });
+  }
+
+  // Edit goal modal
+  const editGoalModal = document.getElementById('editGoalModal');
+  if (editGoalModal) {
+    editGoalModal.addEventListener('show.bs.modal', function (event) {
+      const button = event.relatedTarget;
+      if (!button) return;
+      const id = button.getAttribute('data-id');
+      const name = button.getAttribute('data-name');
+      const target = button.getAttribute('data-target');
+      const dateVal = button.getAttribute('data-date');
+      const cat = button.getAttribute('data-category');
+      const desc = button.getAttribute('data-desc');
+
+      editGoalModal.querySelector('#editGoalForm').action = `/goals/edit/${id}`;
+      editGoalModal.querySelector('#editGoalName').value = name;
+      editGoalModal.querySelector('#editGoalTarget').value = target;
+      editGoalModal.querySelector('#editGoalDate').value = dateVal;
+      editGoalModal.querySelector('#editGoalCategory').value = cat;
+      editGoalModal.querySelector('#editGoalDesc').value = desc || '';
+    });
+  }
+</script>
+{% endblock %}
+
